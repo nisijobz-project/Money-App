@@ -16,7 +16,7 @@ nav button{flex:1;max-width:100px;border:0;padding:0;font-size:13px}nav .on{colo
 </style></head><body><main id="m">กำลังโหลด…</main><nav id="n"></nav>
 <script>
 // ใส่ค่าจาก Supabase > Project Settings > API (ใช้ anon key เท่านั้น ห้ามใช้ service_role)
-const URL_='https://YOUR-PROJECT.supabase.co', KEY='YOUR-ANON-KEY';
+const URL_='https://ibifikreufumwdlixtjk.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImliaWZpa3JldWZ1bXdkbGl4dGprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0Nzc0ODYsImV4cCI6MjExMzA1MzQ4Nn0.LjdQzDiKyakjBLjoPVBtkJC2UNZr0kP6E5oEMZXfQ6U';
 const db=supabase.createClient(URL_,KEY), $=s=>document.querySelector(s);
 let C=[],T=[],tab='home';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
