@@ -1,4 +1,5 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>รายรับรายจ่าย</title>
+<meta name="theme-color" content="#0E1B2C"><link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="รายรับรายจ่าย"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
@@ -83,4 +84,5 @@ document.addEventListener('click',async e=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+['วันที่,ประเภท,หมวด,จำนวน,บัญชี,บันทึก',...T.map(t=>[t.occurred_on,cat(t.category_id).type,q(cat(t.category_id).name),t.amount,q(t.account),q(t.note)].join(','))].join('\n')],{type:'text/csv'}));a.download='transactions.csv';a.click()}
 });
 load();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script></body></html>
