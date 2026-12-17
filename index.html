@@ -1,0 +1,91 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>รายรับรายจ่าย</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+body{margin:0;background:#F5F6FA;color:#0E1B2C;font:15px 'IBM Plex Sans Thai',sans-serif}
+main{max-width:480px;margin:auto;padding:18px 18px 100px;display:grid;gap:12px}
+h1{margin:0;font-size:22px}.c{background:#fff;border:1px solid #E6E9F0;border-radius:18px;padding:12px 16px}
+.h{background:#0E1B2C;color:#fff}.h b{font-size:40px}
+input,select,button{font:inherit;min-height:46px;border:1px solid #E6E9F0;border-radius:12px;padding:0 12px;background:#fff;color:inherit;box-sizing:border-box;min-width:0}
+.p{background:#2747E8;color:#fff;border:0;font-weight:700}
+form{display:grid;gap:10px}.r{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0}
+small{color:#7b879c;display:block}.in{color:#087F6A}.ex{color:#C2410C}
+.bar{height:6px;background:#E6E9F0;border-radius:3px}.bar i{display:block;height:6px;border-radius:3px;background:#2747E8}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:4px;background:#fff;border-top:1px solid #E6E9F0;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:100px;border:0;padding:0;font-size:13px}nav .on{color:#2747E8;font-weight:700}
+</style></head><body><main id="m">กำลังโหลด…</main><nav id="n"></nav>
+<script>
+// ใส่ค่าจาก Supabase > Project Settings > API (ใช้ anon key เท่านั้น ห้ามใช้ service_role)
+const URL_='https://YOUR-PROJECT.supabase.co', KEY='YOUR-ANON-KEY';
+const db=supabase.createClient(URL_,KEY), $=s=>document.querySelector(s);
+let C=[],T=[],tab='home';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const B=n=>'฿'+Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const sum=a=>a.reduce((s,t)=>s+Math.round(t.amount*100),0)/100;
+const cat=id=>C.find(c=>c.id===id)||{name:'?',type:'expense'};
+const of=(type,month)=>T.filter(t=>t.occurred_on.startsWith(month)&&cat(t.category_id).type===type);
+const ok=r=>{if(r.error){alert(r.error.message);throw r.error}return r.data};
+async function load(){
+ C=ok(await db.from('categories').select('*').order('name'));
+ if(!C.length){
+  const d=['อาหาร','เดินทาง','บิล','ช้อปปิ้ง','ครอบครัว','อื่น ๆ'].map(name=>({name,type:'expense'})).concat(['เงินเดือน','รายได้เสริม'].map(name=>({name,type:'income'})));
+  ok(await db.from('categories').upsert(d,{onConflict:'user_id,type,name',ignoreDuplicates:true}));
+  C=ok(await db.from('categories').select('*').order('name'));
+ }
+ T=[];for(let i=0;;i+=1000){const d=ok(await db.from('transactions').select('*').order('occurred_on',{ascending:false}).order('created_at',{ascending:false}).order('id').range(i,i+999));T.push(...d);if(d.length<1000)break}
+ render();
+}
+const row=(t,del)=>{const c=cat(t.category_id),i=c.type==='income';return `<div class="r"><div>${esc(c.name)}<small>${new Date(t.occurred_on+'T00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})} · ${esc(t.account)} ${esc(t.note)}</small></div><b class="${i?'in':'ex'}">${i?'+':'−'}${B(t.amount)}</b>${del?`<button data-del="${t.id}" aria-label="ลบ">✕</button>`:''}</div>`};
+const bar=(label,v,max,right)=>`<div style="padding:8px 0"><div class="r" style="padding:0 0 6px"><span>${esc(label)}</span><b>${right}</b></div><div class="bar"><i style="width:${max?Math.min(100,v/max*100):0}%;${v>max?'background:#B91C1C':''}"></i></div></div>`;
+const views={
+home(){
+ const now=new Date(),m=iso(now).slice(0,7),I=sum(of('income',m)),E=of('expense',m),X=sum(E);
+ const bud=C.filter(c=>c.type==='expense').reduce((s,c)=>s+ +c.budget,0),days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),left=days-now.getDate()+1;
+ const top=Math.max(bud,X,1);let acc=0,pts='0,90';
+ for(let d=1;d<=now.getDate();d++){acc+=sum(E.filter(t=>+t.occurred_on.slice(8)===d));pts+=` ${d/days*300},${90-acc/top*85}`}
+ return `<h1>ภาพรวมเดือนนี้</h1><div class="c h">${bud?'ใช้ได้อีกวันละ (รวมวันนี้)':'คงเหลือเดือนนี้'}<br><b>${B(bud?Math.max(0,Math.floor((bud-X)/left)):I-X)}</b><br>${bud?(bud>=X?'เหลืองบ '+B(bud-X):'เกินงบ '+B(X-bud)):'ตั้งงบในแท็บ “งบ” เพื่อดูยอดต่อวัน'}<svg viewBox="0 0 300 92" width="100%" role="img" aria-label="รายจ่ายสะสม">${bud?`<path d="M0 90L300 ${90-bud/top*85}" stroke="#8FA0C4" stroke-dasharray="4" fill="none"/>`:''}<polyline points="${pts}" fill="none" stroke="#FFB38A" stroke-width="3"/></svg></div>
+ <div class="c r"><span>รายรับ<b class="in" style="display:block">${B(I)}</b></span><span>รายจ่าย<b class="ex" style="display:block">${B(X)}</b></span><span>คงเหลือ<b style="display:block">${B(I-X)}</b></span></div>
+ <div class="c">${T.slice(0,5).map(t=>row(t)).join('')||'ยังไม่มีรายการ กด “+ บันทึก” เพื่อเริ่ม'}</div>`},
+add(){return `<h1>บันทึกรายการ</h1><form id="add"><select name="category_id" aria-label="หมวดหมู่">${['expense','income'].map(k=>`<optgroup label="${k==='income'?'รายรับ':'รายจ่าย'}">${C.filter(c=>c.type===k).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+ <input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="จำนวนเงิน" required style="font-size:30px;min-height:70px">
+ <select name="account" aria-label="บัญชี"><option>เงินสด</option><option>โอน/ธนาคาร</option><option>บัตรเครดิต</option></select>
+ <input name="occurred_on" type="date" value="${iso(new Date())}" required><input name="note" placeholder="บันทึกช่วยจำ"><button class="p">บันทึก</button></form>`},
+stats(){
+ const now=new Date(),ms=[5,4,3,2,1,0].map(i=>new Date(now.getFullYear(),now.getMonth()-i,1));
+ const d=ms.map(x=>{const m=iso(x).slice(0,7);return{n:x.toLocaleDateString('th-TH',{month:'short'}),i:sum(of('income',m)),e:sum(of('expense',m))}});
+ const max=Math.max(1,...d.flatMap(x=>[x.i,x.e])),E=of('expense',iso(now).slice(0,7)),X=sum(E);
+ const by=C.map(c=>[c.name,sum(E.filter(t=>t.category_id===c.id))]).filter(a=>a[1]).sort((a,b)=>b[1]-a[1]);
+ return `<h1>สถิติ</h1><div class="c"><b>รายจ่ายเดือนนี้ตามหมวด</b>${by.map(([n,v])=>bar(n,v,X,B(v)+' · '+Math.round(v/X*100)+'%')).join('')||'<small>ยังไม่มีข้อมูล</small>'}</div>
+ <div class="c"><b>6 เดือนล่าสุด</b> <small><span class="in">■ รายรับ</span> <span class="ex">■ รายจ่าย</span></small><div style="display:flex;justify-content:space-around;align-items:end;height:140px">${d.map(x=>`<div style="text-align:center"><div style="display:flex;gap:3px;align-items:end">${[[x.i,'#087F6A'],[x.e,'#C2410C']].map(([v,c])=>`<i title="${B(v)}" style="width:12px;height:${v/max*110}px;background:${c}"></i>`).join('')}</div><small>${x.n}</small></div>`).join('')}</div></div>`},
+budget(){
+ const E=of('expense',iso(new Date()).slice(0,7));
+ return `<h1>งบประมาณรายเดือน</h1><div class="c">${C.filter(c=>c.type==='expense').map(c=>{const v=sum(E.filter(t=>t.category_id===c.id));return `<div data-bud="${c.id}" role="button" tabindex="0">${bar(c.name,v,+c.budget||v,B(v)+' / '+(+c.budget?B(c.budget):'ตั้งงบ'))}</div>`}).join('')}</div>
+ <form id="cat"><input name="name" placeholder="ชื่อหมวดใหม่" required maxlength="30"><select name="type" aria-label="ประเภท"><option value="expense">รายจ่าย</option><option value="income">รายรับ</option></select><button class="p">เพิ่มหมวดหมู่</button></form>`},
+list(){return `<h1>รายการทั้งหมด</h1><button id="csv">ส่งออก CSV</button><div class="c">${T.map(t=>row(t,1)).join('')||'ยังไม่มีรายการ'}</div>`}
+};
+function render(){
+ $('#m').innerHTML=views[tab]()+(tab==='home'?'<button id="out">ออกจากระบบ</button>':'');
+ $('#n').innerHTML=[['home','ภาพรวม'],['stats','สถิติ'],['add','+ บันทึก'],['budget','งบ'],['list','รายการ']].map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`).join('');
+}
+function login(){
+ $('#n').innerHTML='';$('#m').innerHTML='<h1>เข้าสู่ระบบ</h1><form id="login"><input name="email" type="email" placeholder="อีเมล" required><input name="password" type="password" placeholder="รหัสผ่าน" required><button class="p">เข้าสู่ระบบ</button></form>';
+}
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),btn=f.querySelector('button');btn.disabled=true;
+ try{
+  if(f.id==='login'){ok(await db.auth.signInWithPassword(v));await load()}
+  else{ok(await db.from(f.id==='add'?'transactions':'categories').insert(v));if(f.id==='add')tab='home';await load()}
+ }finally{btn.disabled=false}
+});
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-tab],[data-del],[data-bud],#csv,#out');if(!el)return;
+ if(el.dataset.tab){tab=el.dataset.tab;render()}
+ else if(el.dataset.del){if(confirm('ลบรายการนี้?')){ok(await db.from('transactions').delete().eq('id',el.dataset.del));await load()}}
+ else if(el.dataset.bud){const n=prompt('งบต่อเดือน (บาท)',cat(el.dataset.bud).budget);if(n!==null&&n.trim()&&+n>=0){ok(await db.from('categories').update({budget:+n}).eq('id',el.dataset.bud));await load()}}
+ else if(el.id==='out'){await db.auth.signOut();C=[];T=[];login()}
+ else{const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+['วันที่,ประเภท,หมวด,จำนวน,บัญชี,บันทึก',...T.map(t=>[t.occurred_on,cat(t.category_id).type,q(cat(t.category_id).name),t.amount,q(t.account),q(t.note)].join(','))].join('\n')],{type:'text/csv'}));a.download='transactions.csv';a.click()}
+});
+db.auth.getSession().then(({data})=>data.session?load():login());
+</script></body></html>
