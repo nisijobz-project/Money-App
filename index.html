@@ -17,7 +17,7 @@ nav button{flex:1;max-width:100px;border:0;padding:0;font-size:13px}nav .on{colo
 <script>
 // ใส่ค่าจาก Supabase > Project Settings > API (ใช้ anon key เท่านั้น ห้ามใช้ service_role)
 const URL_='https://ibifikreufumwdlixtjk.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImliaWZpa3JldWZ1bXdkbGl4dGprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0Nzc0ODYsImV4cCI6MjExMzA1MzQ4Nn0.LjdQzDiKyakjBLjoPVBtkJC2UNZr0kP6E5oEMZXfQ6U';
-const db=supabase.createClient(URL_,KEY), $=s=>document.querySelector(s);
+const db=supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false}}), $=s=>document.querySelector(s);
 let C=[],T=[],tab='home';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const B=n=>'฿'+Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
@@ -65,27 +65,22 @@ budget(){
 list(){return `<h1>รายการทั้งหมด</h1><button id="csv">ส่งออก CSV</button><div class="c">${T.map(t=>row(t,1)).join('')||'ยังไม่มีรายการ'}</div>`}
 };
 function render(){
- $('#m').innerHTML=views[tab]()+(tab==='home'?'<button id="out">ออกจากระบบ</button>':'');
+ $('#m').innerHTML=views[tab]();
  $('#n').innerHTML=[['home','ภาพรวม'],['stats','สถิติ'],['add','+ บันทึก'],['budget','งบ'],['list','รายการ']].map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`).join('');
-}
-function login(){
- $('#n').innerHTML='';$('#m').innerHTML='<h1>เข้าสู่ระบบ</h1><form id="login"><input name="email" type="email" placeholder="อีเมล" required><input name="password" type="password" placeholder="รหัสผ่าน" required><button class="p">เข้าสู่ระบบ</button></form>';
 }
 document.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),btn=f.querySelector('button');btn.disabled=true;
  try{
-  if(f.id==='login'){ok(await db.auth.signInWithPassword(v));await load()}
-  else{ok(await db.from(f.id==='add'?'transactions':'categories').insert(v));if(f.id==='add')tab='home';await load()}
+  {ok(await db.from(f.id==='add'?'transactions':'categories').insert(v));if(f.id==='add')tab='home';await load()}
  }finally{btn.disabled=false}
 });
 document.addEventListener('click',async e=>{
- const el=e.target.closest('[data-tab],[data-del],[data-bud],#csv,#out');if(!el)return;
+ const el=e.target.closest('[data-tab],[data-del],[data-bud],#csv');if(!el)return;
  if(el.dataset.tab){tab=el.dataset.tab;render()}
  else if(el.dataset.del){if(confirm('ลบรายการนี้?')){ok(await db.from('transactions').delete().eq('id',el.dataset.del));await load()}}
  else if(el.dataset.bud){const n=prompt('งบต่อเดือน (บาท)',cat(el.dataset.bud).budget);if(n!==null&&n.trim()&&+n>=0){ok(await db.from('categories').update({budget:+n}).eq('id',el.dataset.bud));await load()}}
- else if(el.id==='out'){await db.auth.signOut();C=[];T=[];login()}
- else{const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  else{const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+['วันที่,ประเภท,หมวด,จำนวน,บัญชี,บันทึก',...T.map(t=>[t.occurred_on,cat(t.category_id).type,q(cat(t.category_id).name),t.amount,q(t.account),q(t.note)].join(','))].join('\n')],{type:'text/csv'}));a.download='transactions.csv';a.click()}
 });
-db.auth.getSession().then(({data})=>data.session?load():login());
+load();
 </script></body></html>
