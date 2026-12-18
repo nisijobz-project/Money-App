@@ -68,7 +68,7 @@ small{font-weight:400;font-size:12px;color:var(--mut)}
 "use strict";
 const URL_='https://ibifikreufumwdlixtjk.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImliaWZpa3JldWZ1bXdkbGl4dGprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0Nzc0ODYsImV4cCI6MjExMzA1MzQ4Nn0.LjdQzDiKyakjBLjoPVBtkJC2UNZr0kP6E5oEMZXfQ6U';
 const db=supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false}}),$=s=>document.querySelector(s);
-let C=[],T=[],tab='home',busy=false,loading=true,loadErr=false,dlg=null,D=[],SD=[],dstate='ok',V=[],VE=[],vstate='ok',W='invest',R='stats';
+let C=[],T=[],tab='home',busy=false,loading=true,loadErr=false,dlg=null,D=[],SD=[],dstate='ok',V=[],VE=[],vstate='ok',W='invest',R='stats',derr='',verr='';
 const F={type:'expense',cat:'',acct:'เงินสด',amt:'',date:'',note:'',err:''},L={flt:'all'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmtN=n=>Math.abs(Number(n)).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -93,7 +93,8 @@ const mouth={n:'<path d="M45 69q3 8 6 0z" fill="#FF8FA3"/>'+mo,c:'<path d="M45 6
 const ex={h:'<path d="M86 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#F2B705"/>',z:'<text x="70" y="22" font-size="17" font-weight="700" fill="#8C6F5A" font-family="Mali,sans-serif">z</text><text x="80" y="12" font-size="12" font-weight="700" fill="#8C6F5A" font-family="Mali,sans-serif">z</text>',c:'<circle cx="80" cy="18" r="11" fill="#F2B705" stroke="#C98F00" stroke-width="2"/><text x="80" y="23" font-size="14" text-anchor="middle" font-weight="700" fill="#5A4300" font-family="Mali,sans-serif">฿</text>',n:'',s:''};
 return `<svg width="${n}" height="${n}" viewBox="0 0 96 96" aria-hidden="true" style="flex:none">${tuft}<path d="${ear}" fill="#E88A33"/>${head}${eyes[m]}${mouth[m]}${ex[m]}</svg>`}
 let tt=0;
-function toast(p,t,m,bad){clearTimeout(tt);$('#toast').innerHTML=`<div class="msg ${bad?'e':'k'}">${pom(48,p)}<span><b>${t}</b>${esc(m)}</span></div>`;tt=setTimeout(()=>{$('#toast').innerHTML=''},3800)}
+function toast(p,t,m,bad){clearTimeout(tt);$('#toast').innerHTML=`<div class="msg ${bad?'e':'k'}">${pom(48,p)}<span><b>${t}</b>${esc(m)}</span></div>`;tt=setTimeout(()=>{$('#toast').innerHTML=''},bad?9000:3800)}
+const why=e=>{const m=(e&&((e.code?e.code+' ':'')+(e.message||'')))||'';return /row-level security|permission denied|42501/i.test(m)?'ยังไม่ได้ให้สิทธิ์ในฐานข้อมูล รัน setup-all.sql อีกครั้ง ('+m+')':/schema cache|does not exist|42P01|PGRST/i.test(m)?'ตารางหรือแคชฐานข้อมูลยังไม่พร้อม รัน setup-all.sql แล้วรอสักครู่ ('+m+')':(m||'ลองใหม่อีกครั้งนะ')};
 const ok=r=>{if(r.error)throw r.error;return r.data};
 async function load(){
  try{
@@ -106,8 +107,8 @@ async function load(){
   const X=[];for(let i=0;;i+=1000){const d=ok(await db.from('transactions').select('*').order('occurred_on',{ascending:false}).order('created_at',{ascending:false}).order('id').range(i,i+999));X.push(...d);if(d.length<1000)break}
   T=X;loadErr=false;
  }catch(e){if(loading)loadErr=true;else toast('s','โหลดข้อมูลไม่สำเร็จ','ลองใหม่อีกครั้งนะ',1)}
- try{D=ok(await db.from('debts').select('*').order('created_at'));SD=ok(await db.from('debt_statements').select('*').order('statement_date'));dstate='ok'}catch(e){D=[];SD=[];dstate=/debts|debt_statements|schema cache|does not exist|42P01|PGRST205/i.test((e.code||'')+' '+(e.message||''))?'setup':'err'}
- try{V=ok(await db.from('investments').select('*').order('created_at'));VE=ok(await db.from('investment_entries').select('*').order('entry_date').order('created_at'));vstate='ok'}catch(e){V=[];VE=[];vstate=/investments|investment_entries|schema cache|does not exist|42P01|PGRST205/i.test((e.code||'')+' '+(e.message||''))?'setup':'err'}
+ try{D=ok(await db.from('debts').select('*').order('created_at'));SD=ok(await db.from('debt_statements').select('*').order('statement_date'));dstate='ok'}catch(e){D=[];SD=[];dstate=/debts|debt_statements|schema cache|does not exist|42P01|PGRST205/i.test((e.code||'')+' '+(e.message||''))?'setup':'err';derr=(e.code||'')+' '+(e.message||'')}
+ try{V=ok(await db.from('investments').select('*').order('created_at'));VE=ok(await db.from('investment_entries').select('*').order('entry_date').order('created_at'));vstate='ok'}catch(e){V=[];VE=[];vstate=/investments|investment_entries|schema cache|does not exist|42P01|PGRST205/i.test((e.code||'')+' '+(e.message||''))?'setup':'err';verr=(e.code||'')+' '+(e.message||'')}
  loading=false;render();
 }
 const row=(t,del)=>{const c=cat(t.category_id),i=c.type==='income';return `<div class="item">${ic(c)}<div class="t"><span class="ell">${esc(c.name)}</span><small>${dth(t.occurred_on)} · ${esc(t.account)} ${esc(t.note)}</small></div><b style="color:var(--${i?'inc':'exp'})">${i?'+':'−'}${B(t.amount)}</b>${del?`<button class="del" data-del="${t.id}" aria-label="ลบรายการ ${esc(c.name)}">${TRASH}</button>`:''}</div>`};
@@ -149,7 +150,7 @@ budgetBody(){
 report(){return `<h1>${R==='budget'?'งบประมาณรายเดือน':'สถิติ'}</h1>${pills([['stats','สถิติ'],['budget','งบ']],R,'rsub')}${R==='budget'?views.budgetBody():views.statsBody()}`},
 wealth(){return `<h1>${W==='debt'?'ภาระหนี้คงเหลือ':'การลงทุน'}</h1>${netCard()}${pills([['invest','ลงทุน'],['debt','หนี้']],W,'wsub')}${W==='debt'?views.debtBody():views.investBody()}`},
 investBody(){
- if(vstate!=='ok')return `<div class="empty">${pom(88,vstate==='setup'?'c':'s')}<b style="font-size:18px">${vstate==='setup'?'ต้องตั้งค่าฐานข้อมูลก่อนนะ':'โหลดข้อมูลการลงทุนไม่สำเร็จ'}</b><span class="sub">${vstate==='setup'?'รันไฟล์ invest-setup.sql ใน Supabase (SQL Editor) หนึ่งครั้ง แล้วกดลองใหม่':'เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้งนะ'}</span><button class="btn" data-a="retry">ลองใหม่</button></div>`;
+ if(vstate!=='ok')return `<div class="empty">${pom(88,vstate==='setup'?'c':'s')}<b style="font-size:18px">${vstate==='setup'?'ต้องตั้งค่าฐานข้อมูลก่อนนะ':'โหลดข้อมูลการลงทุนไม่สำเร็จ'}</b><span class="sub">${vstate==='setup'?'รันไฟล์ invest-setup.sql ใน Supabase (SQL Editor) หนึ่งครั้ง แล้วกดลองใหม่':'เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้งนะ'+(derr?' ('+esc(derr)+')':'')+(verr?' ('+esc(verr)+')':'')}</span><button class="btn" data-a="retry">ลองใหม่</button></div>`;
  const rows=V.map(v=>({v,c:vCalc(v)})),G=vTot(),by={};
  rows.forEach(({v,c})=>{if(c.val>0)by[v.kind]=(by[v.kind]||0)+c.val});const al=Object.entries(by).sort((a,b)=>b[1]-a[1]);
  return `<div class="card" style="background:var(--peach);border-color:#F6A04D;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><span>มูลค่าการลงทุนรวม</span><br><b style="font-size:32px;line-height:1.2">${B(G.val)}</b><br><span class="sub" style="color:var(--ink)">เงินลงทุนสุทธิ ${B(G.net)}</span><br><b style="font-size:15px">${sg(G.pl)}${G.pct!=null?` (${fmtN(G.pct)}%)`:''}</b></div>${pom(80,!rows.length?'z':G.pl>0?'h':G.pl<0?'s':'c')}</div>
@@ -286,7 +287,7 @@ document.addEventListener('click',async e=>{
   const q=s=>'"'+String(s==null?'':s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
   const x=document.createElement('a');x.href=URL.createObjectURL(new Blob(['\ufeff'+['วันที่,ประเภท,หมวด,จำนวน,บัญชี,บันทึก',...T.map(t=>[t.occurred_on,cat(t.category_id).type==='income'?'รายรับ':'รายจ่าย',q(cat(t.category_id).name),t.amount,q(t.account),q(t.note)].join(','))].join('\n')],{type:'text/csv'}));x.download='transactions.csv';document.body.appendChild(x);x.click();x.remove();
   toast('h','ดาวน์โหลดแล้ว','ไฟล์ CSV อยู่ในเครื่องของคุณ')}
- }catch(err){busy=false;if(err&&err.code==='23505')toast('s','มีบิลวันที่นี้แล้ว','เลือกวันที่อื่น หรือลบบิลเดิมก่อนนะ',1);else{toast('s','ทำรายการไม่สำเร็จ','ลองใหม่อีกครั้งนะ',1);await load()}}
+ }catch(err){busy=false;if(err&&err.code==='23505')toast('s','มีบิลวันที่นี้แล้ว','เลือกวันที่อื่น หรือลบบิลเดิมก่อนนะ',1);else{toast('s','ทำรายการไม่สำเร็จ',why(err),1);await load()}}
 });
 window.addEventListener('offline',()=>toast('n','ออฟไลน์อยู่','พอกลับมาออนไลน์ค่อยจดต่อนะ'));
 render();load();
