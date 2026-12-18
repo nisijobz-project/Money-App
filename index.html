@@ -29,8 +29,8 @@ button,input,select{font:inherit;color:inherit}
 .card{background:var(--card);border:2px solid var(--bd);border-radius:26px;padding:18px}
 .empty{border:2px dashed var(--dash);border-radius:26px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
-nav{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;box-sizing:border-box;height:calc(80px + env(safe-area-inset-bottom));padding:0 6px env(safe-area-inset-bottom);background:var(--card);border-top:2px solid var(--bd);display:flex;justify-content:space-around;align-items:center}
-.tab{min-width:52px;min-height:44px;padding:8px 4px;border-radius:16px;border:0;background:none;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer}
+nav{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;box-sizing:border-box;height:calc(80px + env(safe-area-inset-bottom));padding:0 6px env(safe-area-inset-bottom);background:var(--card);border-top:2px solid var(--bd);display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;align-items:center}
+.tab{width:calc(100% - 8px);max-width:88px;min-height:44px;padding:8px 2px;border-radius:16px;border:0;background:none;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer}
 .tab.on{background:var(--peach);color:var(--ink);font-weight:700}
 .fab{width:64px;height:64px;margin-top:-30px;border-radius:50%;border:0;background:#F6A04D;color:#3B2416;font-size:36px;font-weight:700;box-shadow:0 5px 0 #C97A2B;line-height:1;cursor:pointer}
 .tile{flex:1;min-height:88px;background:var(--card);border:2px solid var(--bd);border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;cursor:pointer;padding:4px}
@@ -55,6 +55,7 @@ small{font-weight:400;font-size:12px;color:var(--mut)}
 .bc{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;color:var(--mut)}
 .bc div{display:flex;gap:3px;align-items:flex-end;width:100%;justify-content:center}.bc i{display:block;width:40%;max-width:16px;border-radius:5px 5px 0 0}
 .track{height:8px;border-radius:4px;background:var(--bd);margin-top:6px}.track i{display:block;height:8px;border-radius:4px;background:#F6A04D}
+.pill.sm{min-height:40px;padding:0 8px;font-size:13px}
 .lbl{font-size:15px;font-weight:700}.sub{font-size:13px;color:var(--mut)}
 </style>
 </head>
@@ -67,7 +68,7 @@ small{font-weight:400;font-size:12px;color:var(--mut)}
 "use strict";
 const URL_='https://ibifikreufumwdlixtjk.supabase.co', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImliaWZpa3JldWZ1bXdkbGl4dGprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0Nzc0ODYsImV4cCI6MjExMzA1MzQ4Nn0.LjdQzDiKyakjBLjoPVBtkJC2UNZr0kP6E5oEMZXfQ6U';
 const db=supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false}}),$=s=>document.querySelector(s);
-let C=[],T=[],tab='home',busy=false,loading=true,loadErr=false,dlg=null,D=[],SD=[],dstate='ok';
+let C=[],T=[],tab='home',busy=false,loading=true,loadErr=false,dlg=null,D=[],SD=[],dstate='ok',V=[],VE=[],vstate='ok',W='invest',R='stats';
 const F={type:'expense',cat:'',acct:'เงินสด',amt:'',date:'',note:'',err:''},L={flt:'all'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmtN=n=>Math.abs(Number(n)).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -106,6 +107,7 @@ async function load(){
   T=X;loadErr=false;
  }catch(e){if(loading)loadErr=true;else toast('s','โหลดข้อมูลไม่สำเร็จ','ลองใหม่อีกครั้งนะ',1)}
  try{D=ok(await db.from('debts').select('*').order('created_at'));SD=ok(await db.from('debt_statements').select('*').order('statement_date'));dstate='ok'}catch(e){D=[];SD=[];dstate=/debts|debt_statements|schema cache|does not exist|42P01|PGRST205/i.test((e.code||'')+' '+(e.message||''))?'setup':'err'}
+ try{V=ok(await db.from('investments').select('*').order('created_at'));VE=ok(await db.from('investment_entries').select('*').order('entry_date').order('created_at'));vstate='ok'}catch(e){V=[];VE=[];vstate=/investments|investment_entries|schema cache|does not exist|42P01|PGRST205/i.test((e.code||'')+' '+(e.message||''))?'setup':'err'}
  loading=false;render();
 }
 const row=(t,del)=>{const c=cat(t.category_id),i=c.type==='income';return `<div class="item">${ic(c)}<div class="t"><span class="ell">${esc(c.name)}</span><small>${dth(t.occurred_on)} · ${esc(t.account)} ${esc(t.note)}</small></div><b style="color:var(--${i?'inc':'exp'})">${i?'+':'−'}${B(t.amount)}</b>${del?`<button class="del" data-del="${t.id}" aria-label="ลบรายการ ${esc(c.name)}">${TRASH}</button>`:''}</div>`};
@@ -117,10 +119,10 @@ home(){
  const bud=C.filter(c=>c.type==='expense').reduce((s,c)=>s+ +c.budget,0),days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),left=days-now.getDate()+1;
  const top=Math.max(bud,X,1);let acc=0,pts='0,90';
  for(let d=1;d<=now.getDate();d++){acc+=sum(E.filter(t=>+t.occurred_on.slice(8)===d));pts+=` ${d/days*300},${90-acc/top*85}`}
- return `<h1>ภาพรวมเดือนนี้</h1><div class="card" style="background:var(--peach);border-color:#F6A04D"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><span>${bud?'ใช้ได้อีกวันละ (รวมวันนี้)':'คงเหลือเดือนนี้'}</span><br><b style="font-size:32px;line-height:1.2">${B(bud?Math.max(0,Math.floor((bud-X)/left)):I-X)}</b><br><span class="sub" style="color:var(--ink)">${bud?(bud>=X?'เหลืองบ '+B(bud-X):'เกินงบ '+B(X-bud)):'ตั้งงบในแท็บ “งบ” เพื่อดูยอดต่อวัน'}</span></div>${pom(80,bud&&X>bud?'s':'n')}</div>
+ return `<h1>ภาพรวมเดือนนี้</h1><div class="card" style="background:var(--peach);border-color:#F6A04D"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><span>${bud?'ใช้ได้อีกวันละ (รวมวันนี้)':'คงเหลือเดือนนี้'}</span><br><b style="font-size:32px;line-height:1.2">${B(bud?Math.max(0,Math.floor((bud-X)/left)):I-X)}</b><br><span class="sub" style="color:var(--ink)">${bud?(bud>=X?'เหลืองบ '+B(bud-X):'เกินงบ '+B(X-bud)):'ตั้งงบที่ รายงาน › งบ เพื่อดูยอดต่อวัน'}</span></div>${pom(80,bud&&X>bud?'s':'n')}</div>
  <svg viewBox="0 0 300 92" width="100%" role="img" aria-label="รายจ่ายสะสมเดือนนี้" style="margin-top:8px">${bud?`<path d="M0 90L300 ${90-bud/top*85}" style="stroke:var(--mut)" stroke-dasharray="4" fill="none"/>`:''}<polyline points="${pts}" fill="none" stroke="#C97A2B" stroke-width="3" stroke-linecap="round"/></svg></div>
  <div class="row"><div class="stat" style="background:#CDEBD8"><span>รายรับ</span><b>${B(I)}</b></div><div class="stat" style="background:#FFD9E0"><span>รายจ่าย</span><b>${B(X)}</b></div><div class="stat" style="background:#FFF0B8"><span>คงเหลือ</span><b>${B(I-X)}</b></div></div>
- ${dstate==='ok'&&D.length?`<button class="item" data-tab="debt">${pom(48,'c')}<div class="t"><span class="sub">ภาระหนี้คงเหลือ</span><b style="font-size:22px">${B(dTot())}</b></div><span aria-hidden="true">›</span></button>`:''}
+ ${wealthTiles()}
  ${T.length?`<span class="lbl">ล่าสุด</span>${T.slice(0,3).map(t=>row(t)).join('')}<button class="pill" data-tab="list">ดูทั้งหมด</button>`:empty(72,'ยังไม่มีรายการเลยโฮ่ง','จดรายการแรกกันเถอะ ใช้เวลาไม่ถึงนาที',1)}`},
 add(){
  if(!C.some(c=>c.id===F.cat&&c.type===F.type))F.cat=(C.find(c=>c.type===F.type)||{}).id;
@@ -132,22 +134,36 @@ add(){
  ${pills([['เงินสด','เงินสด'],['โอน/ธนาคาร','โอน'],['บัตรเครดิต','บัตร']],F.acct,'acct')}
  <div class="row"><input class="fld" type="date" data-f="date" value="${F.date}" aria-label="วันที่" style="flex:0 0 160px"><input class="fld" data-f="note" placeholder="บันทึกช่วยจำ" value="${esc(F.note)}" aria-label="บันทึกช่วยจำ"></div>
  <button class="btn" data-a="save"${busy?' disabled':''}>บันทึกเลย</button>`},
-stats(){
+statsBody(){
  const now=new Date(),ms=[5,4,3,2,1,0].map(i=>new Date(now.getFullYear(),now.getMonth()-i,1));
  const d=ms.map(x=>{const m=iso(x).slice(0,7);return{n:x.toLocaleDateString('th-TH',{month:'short'}),i:sum(of('income',m)),e:sum(of('expense',m))}});
  const max=Math.max(1,...d.flatMap(x=>[x.i,x.e])),E=of('expense',iso(now).slice(0,7)),X=sum(E);
  const by=C.map(c=>[c,sum(E.filter(t=>t.category_id===c.id))]).filter(a=>a[1]).sort((a,b)=>b[1]-a[1]);
- return `<h1>สถิติ</h1><div class="card"><b>รายจ่ายเดือนนี้ตามหมวด</b>${by.length?by.map(([c,v])=>`<div class="item" style="border:0;padding:8px 0">${ic(c)}<div class="t"><span>${esc(c.name)}</span><div class="track"><i style="width:${Math.round(v/X*100)}%"></i></div></div><b>${B(v)}<small style="display:block;text-align:right">${Math.round(v/X*100)}%</small></b></div>`).join(''):`<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px">${pom(64,'z')}<b>ยังไม่มีข้อมูลให้ดูโฮ่ง</b><span class="sub">จดรายการสักหน่อย กราฟจะโผล่มาเอง</span></div>`}</div>
+ return `<div class="card"><b>รายจ่ายเดือนนี้ตามหมวด</b>${by.length?by.map(([c,v])=>`<div class="item" style="border:0;padding:8px 0">${ic(c)}<div class="t"><span>${esc(c.name)}</span><div class="track"><i style="width:${Math.round(v/X*100)}%"></i></div></div><b>${B(v)}<small style="display:block;text-align:right">${Math.round(v/X*100)}%</small></b></div>`).join(''):`<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px">${pom(64,'z')}<b>ยังไม่มีข้อมูลให้ดูโฮ่ง</b><span class="sub">จดรายการสักหน่อย กราฟจะโผล่มาเอง</span></div>`}</div>
  <div class="card"><b>6 เดือนล่าสุด</b> <small><span style="color:var(--inc)">■ รายรับ</span> <span style="color:var(--exp)">■ รายจ่าย</span></small><div class="bars" role="img" aria-label="รายรับรายจ่าย 6 เดือนล่าสุด" style="margin-top:10px">${d.map(x=>`<div class="bc"><div style="height:110px">${[[x.i,'#0F9D6E'],[x.e,'#E0661A']].map(([v,c])=>`<i title="${B(v)}" style="height:${v?Math.max(v/max*110,4):2}px;background:${c}"></i>`).join('')}</div><span>${x.n}</span></div>`).join('')}</div></div>`},
-budget(){
+budgetBody(){
  const E=of('expense',iso(new Date()).slice(0,7));
- return `<h1>งบประมาณรายเดือน</h1><div class="sub">แตะหมวดเพื่อตั้งงบ</div>${C.filter(c=>c.type==='expense').map(c=>{const v=sum(E.filter(t=>t.category_id===c.id)),b=+c.budget||0;return `<button class="item" data-bud="${c.id}">${ic(c)}<div class="t"><span>${esc(c.name)}</span><div class="track"><i style="width:${b?Math.min(100,v/b*100):0}%;${v>b&&b?'background:#D9532B':''}"></i></div></div><span style="text-align:right;font-weight:400;font-size:13px">${B(v)} / ${b?B(b):'ตั้งงบ'}</span></button>`}).join('')}
+ return `<div class="sub">แตะหมวดเพื่อตั้งงบ</div>${C.filter(c=>c.type==='expense').map(c=>{const v=sum(E.filter(t=>t.category_id===c.id)),b=+c.budget||0;return `<button class="item" data-bud="${c.id}">${ic(c)}<div class="t"><span>${esc(c.name)}</span><div class="track"><i style="width:${b?Math.min(100,v/b*100):0}%;${v>b&&b?'background:#D9532B':''}"></i></div></div><span style="text-align:right;font-weight:400;font-size:13px">${B(v)} / ${b?B(b):'ตั้งงบ'}</span></button>`}).join('')}
  <span class="lbl" style="margin-top:6px">เพิ่มหมวดหมู่ใหม่</span>
  <form id="cat" style="display:flex;flex-direction:column;gap:10px"><input class="fld" name="name" placeholder="ชื่อหมวดใหม่" required maxlength="30" aria-label="ชื่อหมวดใหม่"><select class="fld" name="type" aria-label="ประเภท"><option value="expense">รายจ่าย</option><option value="income">รายรับ</option></select><button class="btn">เพิ่มหมวดหมู่</button></form>`},
-debt(){
- if(dstate!=='ok')return `<h1>ภาระหนี้คงเหลือ</h1><div class="empty">${pom(88,dstate==='setup'?'c':'s')}<b style="font-size:18px">${dstate==='setup'?'ต้องตั้งค่าฐานข้อมูลก่อนนะ':'โหลดข้อมูลหนี้ไม่สำเร็จ'}</b><span class="sub">${dstate==='setup'?'รันไฟล์ debt-setup.sql ใน Supabase (SQL Editor) หนึ่งครั้ง แล้วกดลองใหม่':'เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้งนะ'}</span><button class="btn" data-a="retry">ลองใหม่</button></div>`;
+report(){return `<h1>${R==='budget'?'งบประมาณรายเดือน':'สถิติ'}</h1>${pills([['stats','สถิติ'],['budget','งบ']],R,'rsub')}${R==='budget'?views.budgetBody():views.statsBody()}`},
+wealth(){return `<h1>${W==='debt'?'ภาระหนี้คงเหลือ':'การลงทุน'}</h1>${netCard()}${pills([['invest','ลงทุน'],['debt','หนี้']],W,'wsub')}${W==='debt'?views.debtBody():views.investBody()}`},
+investBody(){
+ if(vstate!=='ok')return `<div class="empty">${pom(88,vstate==='setup'?'c':'s')}<b style="font-size:18px">${vstate==='setup'?'ต้องตั้งค่าฐานข้อมูลก่อนนะ':'โหลดข้อมูลการลงทุนไม่สำเร็จ'}</b><span class="sub">${vstate==='setup'?'รันไฟล์ invest-setup.sql ใน Supabase (SQL Editor) หนึ่งครั้ง แล้วกดลองใหม่':'เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้งนะ'}</span><button class="btn" data-a="retry">ลองใหม่</button></div>`;
+ const rows=V.map(v=>({v,c:vCalc(v)})),G=vTot(),by={};
+ rows.forEach(({v,c})=>{if(c.val>0)by[v.kind]=(by[v.kind]||0)+c.val});const al=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+ return `<div class="card" style="background:var(--peach);border-color:#F6A04D;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><span>มูลค่าการลงทุนรวม</span><br><b style="font-size:32px;line-height:1.2">${B(G.val)}</b><br><span class="sub" style="color:var(--ink)">เงินลงทุนสุทธิ ${B(G.net)}</span><br><b style="font-size:15px">${sg(G.pl)}${G.pct!=null?` (${fmtN(G.pct)}%)`:''}</b></div>${pom(80,!rows.length?'z':G.pl>0?'h':G.pl<0?'s':'c')}</div>
+ ${al.length?`<div class="card"><b>สัดส่วนพอร์ต</b>${al.map(([k,v])=>`<div class="item" style="border:0;padding:8px 0">${ivic(k)}<div class="t"><span>${IV[k]?IV[k][0]:'อื่นๆ'}</span><div class="track"><i style="width:${Math.round(v/G.val*100)}%"></i></div></div><b>${Math.round(v/G.val*100)}%</b></div>`).join('')}</div>`:''}
+ ${rows.length?rows.map(({v,c})=>`<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:10px">${ivic(v.kind)}<div style="flex:1;min-width:0;display:flex;flex-direction:column"><b class="ell" style="font-size:17px">${esc(v.name)}</b><small>${IV[v.kind]?IV[v.kind][0]:'อื่นๆ'}</small></div><button class="del" data-delinv="${v.id}" aria-label="ลบ ${esc(v.name)}">${TRASH}</button></div>
+ <div><span class="sub">มูลค่าล่าสุด${c.hasVal?'':' (ยังไม่ได้อัปเดต ใช้เงินลงทุนแทน)'}</span><br><b style="font-size:28px">${B(c.val)}</b><br><small style="color:var(--${c.pl>=0?'inc':'exp'});font-weight:700">${sg(c.pl)}${c.pct!=null?` (${fmtN(c.pct)}%)`:''}</small><small> · ลงทุนสุทธิ ${B(c.net)}</small></div>
+ <div class="row"><button class="pill sm on" data-ient="${v.id}" data-m="value">อัปเดตมูลค่า</button><button class="pill sm" data-ient="${v.id}" data-m="deposit">+ เติมเงิน</button><button class="pill sm" data-ient="${v.id}" data-m="withdraw">ถอนเงิน</button></div>
+ ${c.a.slice().reverse().map(eRow).join('')}</div>`).join(''):empty(96,'ยังไม่มีการลงทุนโฮ่ง','เพิ่มกองทุน หุ้น ทอง หรืออะไรที่คุณลงทุนไว้ แล้วอัปเดตมูลค่าเป็นระยะ',0)}
+ <button class="btn" data-a="inew">+ เพิ่มการลงทุน</button>
+ <div class="card"><b>คำนวณกำไรยังไง</b><p class="sub" style="margin:6px 0 0">กำไร = มูลค่าล่าสุด − เงินลงทุนสุทธิ (เงินที่เติมทั้งหมด − เงินที่ถอน) เป็นการคำนวณแบบง่าย ไม่รวมผลของเวลา ค่าธรรมเนียม และภาษี และไม่ใช่คำแนะนำการลงทุน</p></div>`},
+debtBody(){
+ if(dstate!=='ok')return `<div class="empty">${pom(88,dstate==='setup'?'c':'s')}<b style="font-size:18px">${dstate==='setup'?'ต้องตั้งค่าฐานข้อมูลก่อนนะ':'โหลดข้อมูลหนี้ไม่สำเร็จ'}</b><span class="sub">${dstate==='setup'?'รันไฟล์ debt-setup.sql ใน Supabase (SQL Editor) หนึ่งครั้ง แล้วกดลองใหม่':'เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้งนะ'}</span><button class="btn" data-a="retry">ลองใหม่</button></div>`;
  const rows=D.map(d=>({d,a:dCalc(d.id)})),ti=r2(rows.reduce((s,r)=>s+r.a.reduce((q,x)=>q+(x.int>0?x.int:0),0),0));
- return `<h1>ภาระหนี้คงเหลือ</h1>
+ return `
  <div class="card" style="background:var(--peach);border-color:#F6A04D;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><span>หนี้คงเหลือรวม</span><br><b style="font-size:32px;line-height:1.2">${B(dTot())}</b><br><span class="sub" style="color:var(--ink)">ดอกเบี้ยที่จ่ายไปแล้ว (ประมาณ) ${B(ti)}</span></div>${pom(80,D.length?'c':'z')}</div>
  ${rows.length?rows.map(({d,a})=>{const l=a[a.length-1]||{balance:0},p=a[a.length-2],drop=p?r2(p.balance-l.balance):null;return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="ell" style="font-size:17px">${esc(d.name)}</b><button class="del" data-deldebt="${d.id}" aria-label="ลบหนี้ ${esc(d.name)}">${TRASH}</button></div><div><span class="sub">ยอดคงค้างล่าสุด</span><br><b style="font-size:28px">${B(l.balance)}</b>${drop!=null?`<br><small>${drop>=0?'ลดลง':'เพิ่มขึ้น'}จากบิลก่อน ${B(Math.abs(drop))}</small>`:''}</div><button class="pill on" data-addstm="${d.id}">+ ใส่บิลเดือนนี้</button>${a.slice().reverse().map(stmRow).join('')}</div>`}).join(''):empty(96,'ยังไม่มีข้อมูลหนี้โฮ่ง','เพิ่มหนี้แล้วใส่ยอดจากบิลธนาคารทุกเดือน',0)}
  <button class="btn" data-a="dnew">+ เพิ่มหนี้ใหม่</button>
@@ -161,7 +177,7 @@ list(){
 };
 function dialog(){if(!dlg)return '';
  if(dlg.k==='del')return `<div class="ov"><div class="card" role="dialog" aria-modal="true" aria-label="ยืนยันการลบ"><b style="font-size:17px">ลบรายการนี้ไหม</b><span class="sub">ลบแล้วกู้คืนไม่ได้นะ</span><div class="row"><button class="pill" data-a="close">เก็บไว้</button><button class="pill" style="background:var(--bad);border-color:#D9532B;box-shadow:0 3px 0 #D9532B;color:var(--badt)" data-a="delok">ลบเลย</button></div></div></div>`;
- if(dlg.k!=='bud')return debtDialog();const c=cat(dlg.id);return `<div class="ov"><div class="card" role="dialog" aria-modal="true" aria-label="ตั้งงบ ${esc(c.name)}"><b style="font-size:17px">งบ${esc(c.name)}ต่อเดือน</b><label class="sub" for="bv">จำนวนเงิน (บาท) ใส่ 0 เพื่อไม่ตั้งงบ</label><input id="bv" class="fld amt" inputmode="decimal" placeholder="฿ 0" value="${+c.budget>0?fmtN(c.budget):''}"><div class="row"><button class="pill" data-a="close">ยกเลิก</button><button class="pill on" data-a="bok">บันทึกงบ</button></div></div></div>`}
+ if(dlg.k!=='bud')return /^(inew|ient|delinv|delent)$/.test(dlg.k)?invDialog():debtDialog();const c=cat(dlg.id);return `<div class="ov"><div class="card" role="dialog" aria-modal="true" aria-label="ตั้งงบ ${esc(c.name)}"><b style="font-size:17px">งบ${esc(c.name)}ต่อเดือน</b><label class="sub" for="bv">จำนวนเงิน (บาท) ใส่ 0 เพื่อไม่ตั้งงบ</label><input id="bv" class="fld amt" inputmode="decimal" placeholder="฿ 0" value="${+c.budget>0?fmtN(c.budget):''}"><div class="row"><button class="pill" data-a="close">ยกเลิก</button><button class="pill on" data-a="bok">บันทึกงบ</button></div></div></div>`}
 const dSt=id=>SD.filter(s=>s.debt_id===id).map(s=>({...s,balance:+s.balance,paid:s.paid==null?null:+s.paid}));
 const r2=n=>Math.round(n*100)/100;
 function dCalc(id){const a=dSt(id);return a.map((s,i)=>{const p=a[i-1],r={...s,pr:null,int:null,rate:null};if(p&&s.paid!=null){r.pr=r2(p.balance-s.balance);r.int=r2(s.paid-r.pr);r.rate=p.balance>0?r.int/p.balance*1200:null}return r})}
@@ -175,12 +191,29 @@ function debtDialog(){const k=dlg.k,btn=(a,l,c)=>`<button class="pill${c||''}" d
  if(k==='dnew')return wrap('เพิ่มหนี้ใหม่',`<b style="font-size:17px">เพิ่มหนี้ใหม่</b><label class="sub" for="dname">ชื่อหนี้ เช่น บัตรเครดิต, สินเชื่อรถ</label><input id="dname" class="fld" maxlength="60" placeholder="ชื่อหนี้">${dt}<span class="sub">ใส่ยอดจากบิลล่าสุดเป็นจุดเริ่มต้น เดือนหน้าใส่บิลใหม่แล้วจะคำนวณดอกเบี้ยให้</span><div class="row">${btn('close','ยกเลิก')}${btn('dnewok','เพิ่มหนี้',' on')}</div>`);
  const a=dSt(dlg.id),p=a[a.length-1],d=D.find(x=>x.id===dlg.id)||{name:''};
  return wrap('เพิ่มบิลหนี้',`<b style="font-size:17px">บิลล่าสุด · ${esc(d.name)}</b>${dt}${p?`<label class="sub" for="dpaid">ยอดที่จ่ายไปรอบก่อน (บาท)</label><input id="dpaid" class="fld" inputmode="decimal" placeholder="฿ 0.00" value="${p.paid==null?'':fmtN(p.paid)}">`:''}<div id="pv" class="sub" aria-live="polite"></div><div class="row">${btn('close','ยกเลิก')}${btn('stmok','บันทึกบิล',' on')}</div>`)}
+const IV={stock:['หุ้น','#E6DDF5','M4 18l5-6 4 3 7-9'],fund:['กองทุน','#D6EAF8','M12 3a9 9 0 1 0 9 9h-9z'],gold:['ทองคำ','#FFF0B8','M5 17l2-7h10l2 7z M9 10l1-4h4l1 4'],crypto:['คริปโต','#FFE2C7','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M9.5 12h5'],bank:['เงินฝาก','#CDEBD8','M3 10l9-6 9 6 M5 10v8 M10 10v8 M14 10v8 M19 10v8 M3 20h18'],oth:['อื่นๆ','#FFD9E0','M6 12h.01 M12 12h.01 M18 12h.01']};
+const ivic=k=>{const x=IV[k]||IV.oth;return `<span class="ic" style="background:${x[1]}"><svg class="s" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${x[2]}"${x===IV.oth?' style="stroke-width:3"':''}/></svg></span>`};
+const sg=n=>(n>=0?'▲ +':'▼ −')+B(Math.abs(n));
+const vEn=id=>VE.filter(e=>e.investment_id===id).map(e=>({...e,amount:+e.amount}));
+function vCalc(v){const a=vEn(v.id),net=r2(a.reduce((s,e)=>s+(e.kind==='deposit'?e.amount:e.kind==='withdraw'?-e.amount:0),0)),vs=a.filter(e=>e.kind==='value'),val=vs.length?vs[vs.length-1].amount:net,pl=r2(val-net);return{a,net,val,pl,pct:net>0?pl/net*100:null,hasVal:vs.length>0}}
+function vTot(){const r=V.map(vCalc),val=r2(r.reduce((s,c)=>s+c.val,0)),net=r2(r.reduce((s,c)=>s+c.net,0)),pl=r2(val-net);return{val,net,pl,pct:net>0?pl/net*100:null}}
+const eRow=e=>`<div class="item" style="border-radius:16px"><div class="t"><span>${dth(e.entry_date)}</span><small>${e.kind==='deposit'?'เติมเงิน':e.kind==='withdraw'?'ถอนเงิน':'อัปเดตมูลค่า'}</small></div><b style="${e.kind==='withdraw'?'color:var(--exp)':e.kind==='deposit'?'color:var(--inc)':''}">${e.kind==='deposit'?'+':e.kind==='withdraw'?'−':''}${B(e.amount)}</b><button class="del" data-delent="${e.id}" aria-label="ลบรายการวันที่ ${dth(e.entry_date)}">${TRASH}</button></div>`;
+function invDialog(){const k=dlg.k,wrap=(lab,body)=>`<div class="ov"><div class="card" role="dialog" aria-modal="true" aria-label="${lab}">${body}</div></div>`;
+ if(k==='delinv'||k==='delent')return wrap('ยืนยันการลบ',`<b style="font-size:17px">${k==='delinv'?'ลบการลงทุนนี้ไหม':'ลบรายการนี้ไหม'}</b><span class="sub">${k==='delinv'?'ประวัติทั้งหมดของการลงทุนนี้จะหายไปด้วย กู้คืนไม่ได้นะ':'ลบแล้วกู้คืนไม่ได้นะ'}</span><div class="row"><button class="pill" data-a="close">เก็บไว้</button><button class="pill" style="background:var(--bad);border-color:#D9532B;box-shadow:0 3px 0 #D9532B;color:var(--badt)" data-a="idel">ลบเลย</button></div>`);
+ const dt=`<label class="sub" for="idate">วันที่</label><input id="idate" class="fld" type="date" value="${iso(new Date())}">`;
+ if(k==='inew')return wrap('เพิ่มการลงทุนใหม่',`<b style="font-size:17px">เพิ่มการลงทุนใหม่</b><label class="sub" for="iname">ชื่อ เช่น กองทุน SET50, ทองคำแท่ง</label><input id="iname" class="fld" maxlength="60" placeholder="ชื่อการลงทุน"><label class="sub" for="ikind">ประเภท</label><select id="ikind" class="fld">${Object.entries(IV).map(([v,x])=>`<option value="${v}">${x[0]}</option>`).join('')}</select>${dt}<label class="sub" for="iamt">เงินลงทุนเริ่มต้น (บาท)</label><input id="iamt" class="fld amt" inputmode="decimal" placeholder="฿ 0.00"><label class="sub" for="ival">มูลค่าปัจจุบัน (บาท) ไม่ใส่ก็ได้</label><input id="ival" class="fld" inputmode="decimal" placeholder="฿ 0.00"><div class="row"><button class="pill" data-a="close">ยกเลิก</button><button class="pill on" data-a="inewok">เพิ่ม</button></div>`);
+ const v=V.find(x=>x.id===dlg.id)||{name:''},m=dlg.m,L={deposit:['เติมเงิน','จำนวนเงินที่เติม (บาท)'],withdraw:['ถอนเงิน','จำนวนเงินที่ถอน (บาท)'],value:['อัปเดตมูลค่า','มูลค่าปัจจุบันของทั้งหมด (บาท)']}[m];
+ return wrap(L[0],`<b style="font-size:17px">${L[0]} · ${esc(v.name)}</b>${dt}<label class="sub" for="iamt">${L[1]}</label><input id="iamt" class="fld amt" inputmode="decimal" placeholder="฿ 0.00"><div class="row"><button class="pill" data-a="close">ยกเลิก</button><button class="pill on" data-a="ientok">บันทึก</button></div>`)}
+function netCard(){return vstate==='ok'&&dstate==='ok'&&V.length&&D.length?`<div class="item" style="justify-content:space-between"><span class="sub">ทรัพย์สินสุทธิ (ลงทุน − หนี้)</span><b>${B(r2(vTot().val-dTot()))}</b></div>`:''}
+function wealthTiles(){const hv=vstate==='ok'&&V.length,hd=dstate==='ok'&&D.length;if(!hv&&!hd)return '';const VT=hv?vTot():null;
+ const tile=(w,p,lab,amt,sub)=>`<button class="item" data-tab="wealth" data-w="${w}" style="flex-direction:column;align-items:flex-start;gap:4px;padding:12px">${pom(40,p)}<span class="sub">${lab}</span><b style="font-size:18px;overflow-wrap:anywhere">${amt}</b><small>${sub}</small></button>`;
+ return `<span class="lbl">ทรัพย์สินและหนี้</span><div class="row">${hv?tile('invest',VT.pl>0?'h':VT.pl<0?'s':'c','การลงทุนรวม',B(VT.val),sg(VT.pl)):''}${hd?tile('debt','c','หนี้คงเหลือ',B(dTot()),D.length+' รายการ'):''}</div>${netCard()}`}
 function render(){
  const st=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.f:null;
  if(loading)$('#m').innerHTML=`<div class="empty" style="margin-top:80px">${pom(96,'z')}<b>กำลังโหลด…</b><span class="sub">น้องปอมกำลังเปิดสมุดให้</span></div>`;
  else if(loadErr)$('#m').innerHTML=`<div class="empty" style="margin-top:80px">${pom(96,'s')}<b style="font-size:18px">โหลดข้อมูลไม่สำเร็จ</b><span class="sub">เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้งนะ</span><button class="btn" data-a="retry">ลองใหม่</button></div>`;
  else $('#m').innerHTML=views[tab]();
- $('#n').innerHTML=[['home','ภาพรวม'],['stats','สถิติ']].map(([k,n])=>`<button class="tab${k===tab?' on':''}" data-tab="${k}"${k===tab?' aria-current="page"':''}>${n}</button>`).join('')+`<button class="fab" data-tab="add" aria-label="บันทึกรายการ">+</button>`+[['budget','งบ'],['debt','หนี้'],['list','รายการ']].map(([k,n])=>`<button class="tab${k===tab?' on':''}" data-tab="${k}"${k===tab?' aria-current="page"':''}>${n}</button>`).join('');
+ $('#n').innerHTML=[['home','ภาพรวม'],['list','รายการ']].map(([k,n])=>`<button class="tab${k===tab?' on':''}" data-tab="${k}"${k===tab?' aria-current="page"':''}>${n}</button>`).join('')+`<button class="fab" data-tab="add" aria-label="บันทึกรายการ">+</button>`+[['report','รายงาน'],['wealth','ทรัพย์สิน']].map(([k,n])=>`<button class="tab${k===tab?' on':''}" data-tab="${k}"${k===tab?' aria-current="page"':''}>${n}</button>`).join('');
  $('#dlg').innerHTML=dialog();
  if(st&&!dlg){const e=$(`[data-f="${st}"]`);if(e)e.focus()}
 }
@@ -207,12 +240,15 @@ async function save(){
  }catch(err){busy=false;render();toast('s','บันทึกไม่สำเร็จ','ไม่ต้องห่วง ข้อมูลที่กรอกยังอยู่ ลองกดบันทึกใหม่อีกครั้ง',1)}
 }
 document.addEventListener('click',async e=>{
- const el=e.target.closest('[data-tab],[data-del],[data-bud],[data-a],#csv,[data-addstm],[data-deldebt],[data-delstm]');if(!el)return;
+ const el=e.target.closest('[data-tab],[data-del],[data-bud],[data-a],#csv,[data-addstm],[data-deldebt],[data-delstm],[data-ient],[data-delinv],[data-delent]');if(!el)return;
  const a=el.dataset.a,v=el.dataset.v;
  try{
- if(el.dataset.tab){tab=el.dataset.tab;if(tab==='add'&&!F.date)F.date=iso(new Date());render();scrollTo(0,0)}
+ if(el.dataset.tab){tab=el.dataset.tab;if(el.dataset.w)W=el.dataset.w;if(tab==='add'&&!F.date)F.date=iso(new Date());render();scrollTo(0,0)}
  else if(el.dataset.del)openDlg({k:'del',id:el.dataset.del});
  else if(el.dataset.addstm)openDlg({k:'stm',id:el.dataset.addstm});
+ else if(el.dataset.ient)openDlg({k:'ient',id:el.dataset.ient,m:el.dataset.m});
+ else if(el.dataset.delinv)openDlg({k:'delinv',id:el.dataset.delinv});
+ else if(el.dataset.delent)openDlg({k:'delent',id:el.dataset.delent});
  else if(el.dataset.deldebt)openDlg({k:'deldebt',id:el.dataset.deldebt});
  else if(el.dataset.delstm)openDlg({k:'delstm',id:el.dataset.delstm});
  else if(el.dataset.bud)openDlg({k:'bud',id:el.dataset.bud});
@@ -221,6 +257,17 @@ document.addEventListener('click',async e=>{
  else if(a==='acct'){F.acct=v;render()}
  else if(a==='flt'){L.flt=v;render()}
  else if(a==='close')closeDlg();
+ else if(a==='wsub'){W=v;render()}
+ else if(a==='rsub'){R=v;render()}
+ else if(a==='inew')openDlg({k:'inew'});
+ else if(a==='idel'){const k=dlg.k,id=dlg.id;dlg=null;render();ok(await db.from(k==='delinv'?'investments':'investment_entries').delete().eq('id',id));toast('n','ลบแล้ว',k==='delinv'?'การลงทุนนี้หายไปจากสมุดแล้ว':'รายการนั้นหายไปจากสมุดแล้ว');await load()}
+ else if(a==='ientok'){const id=dlg.id,m=dlg.m,dt=$('#idate').value,am=num($('#iamt').value);
+  if(!dt||!(m==='value'?am>=0:am>0)){toast('s','ข้อมูลยังไม่ครบ','ใส่วันที่และจำนวนเงินให้ถูกต้องนะ',1);return}
+  ok(await db.from('investment_entries').insert({investment_id:id,entry_date:dt,kind:m,amount:r2(am)}));dlg=null;toast('h',m==='value'?'อัปเดตมูลค่าแล้ว':m==='deposit'?'เติมเงินแล้ว':'บันทึกการถอนแล้ว','น้องปอมคำนวณกำไรให้แล้ว');await load()}
+ else if(a==='inewok'){const nm=$('#iname').value.trim(),kd=$('#ikind').value,dt=$('#idate').value,am=$('#iamt').value.trim()===''?0:num($('#iamt').value),vl=$('#ival').value.trim()===''?null:num($('#ival').value);
+  if(!nm||!dt||!(am>=0)||(vl!==null&&!(vl>=0))){toast('s','ข้อมูลยังไม่ครบ','ใส่ชื่อ วันที่ และจำนวนเงินให้ถูกต้องนะ',1);return}
+  let v;try{v=ok(await db.from('investments').insert({name:nm,kind:kd}).select().single());const rs=[];if(am>0)rs.push({investment_id:v.id,entry_date:dt,kind:'deposit',amount:r2(am)});if(vl!==null)rs.push({investment_id:v.id,entry_date:dt,kind:'value',amount:r2(vl)});if(rs.length)ok(await db.from('investment_entries').insert(rs))}catch(err){if(v)await db.from('investments').delete().eq('id',v.id);throw err}
+  dlg=null;toast('h','เพิ่มการลงทุนแล้ว','อัปเดตมูลค่าเป็นระยะ น้องปอมจะคำนวณกำไรให้');await load()}
  else if(a==='dnew')openDlg({k:'dnew'});
  else if(a==='ddel'){const k=dlg.k,id=dlg.id;dlg=null;render();ok(await db.from(k==='deldebt'?'debts':'debt_statements').delete().eq('id',id));toast('n','ลบแล้ว',k==='deldebt'?'หนี้นี้หายไปจากสมุดแล้ว':'บิลนั้นหายไปจากสมุดแล้ว');await load()}
  else if(a==='stmok'){const id=dlg.id,dt=$('#ddate').value,b=num($('#dbal').value),has=dSt(id).length>0,py=$('#dpaid')?num($('#dpaid').value):NaN;
